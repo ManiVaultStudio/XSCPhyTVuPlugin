@@ -1,34 +1,33 @@
 #include "XSCPhyTVuPlugin.h"
-#include "ChartWidget.h"
-#include <vector>
-#include <random>
-#include <QString>
+#include <QCheckBox>
+#include <QKeySequence>
+#include <QSizePolicy>
 #include <QStringList>
+#include <QVBoxLayout>
 #include <QMimeData>
+#include <actions/GroupAction.h>
+#include <actions/StringAction.h>
+#include <actions/ToggleAction.h>
 #include <DatasetsMimeData.h>
-
 #include <util/Serialization.h>
 
 Q_PLUGIN_METADATA(IID "nl.BioVault.XSCPhyTVuPlugin")
 
 using namespace mv;
+using namespace mv::gui;
+using namespace mv::plugin;
+using namespace mv::util;
 
 XSCPhyTVuPlugin::XSCPhyTVuPlugin(const PluginFactory* factory) :
     ViewPlugin(factory),
     _chartWidget(),
     _chartOptions(*this, _core),
     _toolbarAction(this, "Toolbar")
-    , _originalName(getGuiName())
 {
     setSerializationName("CSCPTV:XSCPhyTVu");
     _toolbarAction.addAction(&_chartOptions.getUpdateSettingsHolder(), 5, GroupAction::Horizontal);
     _toolbarAction.addAction(&_chartOptions.getMetaDataSettingsHolder(), 2, GroupAction::Horizontal);
     _toolbarAction.addAction(&_chartOptions.getExtraSettingsHolder(), 3, GroupAction::Horizontal);
-    //_toolbarAction.addAction(&_chartOptions.getMainSettingsHolder(), 1, GroupAction::Horizontal);
-    //_toolbarAction.addAction(&_chartOptions.getLinkerSettingsHolder(), 4, GroupAction::Horizontal);
-
-
-
 }
 
 void XSCPhyTVuPlugin::init()
@@ -43,8 +42,7 @@ void XSCPhyTVuPlugin::init()
     shortcuts.add({ QKeySequence(Qt::MouseButton::LeftButton), "Leaf Info", "Hover leaf to see leaf details" });
     shortcuts.add({ QKeySequence(Qt::MouseButton::LeftButton), "Explore", "Explore multiple selected species" });
     shortcuts.add({ QKeySequence(Qt::MouseButton::LeftButton), "Revert", "Revert to initial selected species" });
-    //getLearningCenterAction().setPluginTitle("Phylogenetic Tree View");
-
+    // Load the bundled page and connect its ready event before accepting data.
     connect(&_chartWidget, &ChartWidget::widgetInitialized, this, &XSCPhyTVuPlugin::triggerInitialChart);
 
     getWidget().setSizePolicy(QSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding));
@@ -52,28 +50,16 @@ void XSCPhyTVuPlugin::init()
     _chartWidget.setContentsMargins(0, 0, 0, 0);
     _chartWidget.layout()->setContentsMargins(0, 0, 0, 0);
 
-    const auto triggerUpdateButtonForChartSelection = [this]() -> void
-        {
-
-
-        };
-    connect(&_chartOptions.getUpdateSettingsHolder().getUpdateViewsButtonAction(), &TriggerAction::triggered, this, triggerUpdateButtonForChartSelection);
-
-
-    const auto disableAcceptDrops = [this]() -> void
-        {
-            if (_chartOptions.getExtraSettingsHolder().getDisableAcceptDatasetDrops().isChecked())
-            {
-                _chartWidget.setAcceptDrops(false);
-                _dropWidget->setShowDropIndicator(false);
-            }
-            else
-            {
-                _chartWidget.setAcceptDrops(true);
-                if (!_referenceTree.isValid())
-                    _dropWidget->setShowDropIndicator(true);
-            }
-        };
+    const auto disableAcceptDrops = [this]() {
+        if (_chartOptions.getExtraSettingsHolder().getDisableAcceptDatasetDrops().isChecked()) {
+            _chartWidget.setAcceptDrops(false);
+            _dropWidget->setShowDropIndicator(false);
+        } else {
+            _chartWidget.setAcceptDrops(true);
+            if (!_referenceTree.isValid())
+                _dropWidget->setShowDropIndicator(true);
+        }
+    };
     connect(&_chartOptions.getExtraSettingsHolder().getDisableAcceptDatasetDrops(), &ToggleAction::toggled, this, disableAcceptDrops);
 
     _chartOptions.getShowDataDrop().setChecked(true);
@@ -82,20 +68,16 @@ void XSCPhyTVuPlugin::init()
     connect(&_chartWidget, &ChartWidget::removeSelectionFromScatterplot, this, &XSCPhyTVuPlugin::removeSelectionFromScatterplot);
 
     connect(&_chartWidget, &ChartWidget::addSelectionToScatterplot, this, &XSCPhyTVuPlugin::addSelectionToScatterplot);
-    connect(&_chartWidget, &ChartWidget::addLeftRightSelectionToScatterplot, this, &XSCPhyTVuPlugin::addLeftRightSelectionToScatterplot);
-
     connect(&_chartWidget, &ChartWidget::passScatterplotLeafPointSelectionToQt, this, &XSCPhyTVuPlugin::passScatterplotLeafPointSelection);
 
     connect(&_chartWidget, &ChartWidget::alterColorMirrorForRankToQt, this, &XSCPhyTVuPlugin::alterColorMirrorForRank);
 
     connect(&_chartWidget, &ChartWidget::alterColorMapToQt, this, &XSCPhyTVuPlugin::alterColorMap);
 
-    const auto updateTreeLeafSelectionFromQT = [this]() -> void
-        {
-
-            QString selectionString = _chartOptions.getLinkerSettingsHolder().getTreeLeafSelectionValueQT().getString();
-            _chartWidget.setLeafSelectionFromQT(selectionString);
-        };
+    const auto updateTreeLeafSelectionFromQT = [this]() {
+        const QString selectionString = _chartOptions.getLinkerSettingsHolder().getTreeLeafSelectionValueQT().getString();
+        _chartWidget.setLeafSelectionFromQT(selectionString);
+    };
 
     connect(&_chartOptions.getLinkerSettingsHolder().getTreeLeafSelectionValueQT(), &StringAction::stringChanged, this, updateTreeLeafSelectionFromQT);
 
@@ -110,13 +92,12 @@ void XSCPhyTVuPlugin::init()
 
     getWidget().setLayout(layout);
 
-    // Instantiate new drop widget
+    // Overlay the chart with a drop target that validates incoming tree datasets.
     _dropWidget = new DropWidget(&_chartWidget);
-    // Set the drop indicator widget (the widget that indicates that the view is eligible for data dropping)
+    // Show an empty-state prompt while the view has no tree loaded.
     _dropWidget->setDropIndicatorWidget(new DropWidget::DropIndicatorWidget(&getWidget(), "No data loaded", "Drag a tree dataset from the data hierarchy and drop it here to compare and visualize the data..."));
 
     _dropWidget->initialize([this](const QMimeData* mimeData) -> DropWidget::DropRegions {
-        // A drop widget can contain zero or more drop regions
         DropWidget::DropRegions dropRegions;
 
         const auto datasetsMimeData = dynamic_cast<const DatasetsMimeData*>(mimeData);
@@ -210,12 +191,10 @@ void XSCPhyTVuPlugin::init()
             if (_referenceTree.isValid()) { comparisonDatasetDimensions = _referenceTree->getTreeLeafNames(); }
             if (_referenceTree.isValid())
             {
-                /* TODO: MEtadata */
                 if (leaves.size() > 0 && comparisonDatasetDimensions.size() > 0)
                 {
                     leaves.sort();
                     comparisonDatasetDimensions.sort();
-                    // Check if the lists are equal
                     if (leaves == comparisonDatasetDimensions)
                     {
 
@@ -228,7 +207,7 @@ void XSCPhyTVuPlugin::init()
                         }
                         else
                         {
-                            // The number of points is equal, so offer the option to use the points dataset as source for points opacity
+                            // Offer metadata only when its species identifiers match the reference tree.
                             dropRegions << new DropWidget::DropRegion(this, "Meta data", QString("Set %1 metadata ").arg(datasetGuiName), "table", true, [this, candidateMetadataDataset]() {
                                 _metaInfo = candidateMetadataDataset;
                                 });
@@ -265,38 +244,15 @@ void XSCPhyTVuPlugin::init()
 
 
 
-    connect(&_metaInfo, &Dataset<XSCTreeMeta>::guiNameChanged, this, [this]() {
-
-        auto newDatasetName = _metaInfo->getGuiName();
-
-        // Update the current dataset name label
-        _metaInfoDatasetNameLabel->setText(QString("Current points dataset: %1").arg(newDatasetName));
-
-        });
-
-    connect(&_referenceTree, &Dataset<XSCTreeMeta>::guiNameChanged, this, [this]() {
-
-        auto newDatasetName = _referenceTree->getGuiName();
-
-        _referenceDatasetNameLabel->setText(QString("Current points dataset: %1").arg(newDatasetName));
-
-        });
-
-
-    _eventListener.registerDataEventByType(XSCTreeType, std::bind(&XSCPhyTVuPlugin::onDataEventTree, this, std::placeholders::_1));
-    _eventListener.registerDataEventByType(XSCTreeMetaType, std::bind(&XSCPhyTVuPlugin::onDataEventTreeMeta, this, std::placeholders::_1));
 }
 void XSCPhyTVuPlugin::triggerInitialChart()
 {
     if (_chartOptions.getMainSettingsHolder().getMainReferenceTreeSelectionAction().getCurrentText() != "")
     {
 
-        Dataset<XSCTree> tempRefTree;
-
         if (_chartOptions.getMainSettingsHolder().getMainReferenceTreeSelectionAction().getCurrentText() != "" && _chartOptions.getMainSettingsHolder().getMainReferenceTreeSelectionAction().getCurrentDataset().isValid())
         {
             _chartOptions.getMainSettingsHolder().getMainReferenceTreeSelectionAction().setCurrentText("");
-            tempRefTree = _chartOptions.getMainSettingsHolder().getMainReferenceTreeSelectionAction().getCurrentDataset();
             _chartOptions.getMainSettingsHolder().getMainReferenceTreeSelectionAction().setCurrentDataset(_referenceTree);
         }
 
@@ -331,36 +287,11 @@ void XSCPhyTVuPlugin::triggerChartJS()
         }
     }
 
-    //_chartOptions.updateChartDataJS();
-}
-
-bool XSCPhyTVuPlugin::vectorsHaveSameOrder(const std::vector<QString>& vec1, const std::vector<QString>& vec2) {
-    // Check if the vectors have the same size
-    if (vec1.size() != vec2.size()) {
-        return false;
-    }
-
-    // Iterate through each element and compare
-    for (size_t i = 0; i < vec1.size(); ++i) {
-        if (vec1[i] != vec2[i]) {
-            return false; // Mismatch found
-        }
-    }
-
-    // If no mismatch is found, vectors have same order
-    return true;
 }
 
 void XSCPhyTVuPlugin::ShowDataDropOptions()
 {
-    if (_chartOptions.getShowDataDrop().isChecked())
-    {
-        _dropWidget->setShowDropIndicator(true);
-    }
-    else
-    {
-        _dropWidget->setShowDropIndicator(false);
-    }
+    _dropWidget->setShowDropIndicator(_chartOptions.getShowDataDrop().isChecked());
 }
 
 void XSCPhyTVuPlugin::loadData(const Dataset<XSCTree>& dataset)
@@ -368,7 +299,6 @@ void XSCPhyTVuPlugin::loadData(const Dataset<XSCTree>& dataset)
     // Exit if there is nothing to load
     if (!dataset.isValid())
         return;
-
 
 
 
@@ -381,131 +311,6 @@ void XSCPhyTVuPlugin::loadData(const Dataset<XSCTree>& dataset)
     {
         triggerChartJS();
     }
-}
-
-
-void XSCPhyTVuPlugin::onDataEventTreeMeta(mv::DatasetEvent* dataEvent)
-{
-    // Get smart pointer to dataset that changed
-    const auto changedDataSet = dataEvent->getDataset();
-
-    // Get GUI name of the dataset that changed
-    const auto datasetGuiName = changedDataSet->getGuiName();
-
-    // The data event has a type so that we know what type of data event occurred (e.g. data added, changed, removed, renamed, selection changes)
-    switch (dataEvent->getType()) {
-
-        // A points dataset was added
-    case EventType::DatasetAdded:
-    {
-        // Cast the data event to a data added event
-        const auto dataAddedEvent = static_cast<DatasetAddedEvent*>(dataEvent);
-
-        // Get the GUI name of the added points dataset and print to the console
-        //qDebug() << datasetGuiName << "was added";
-
-        break;
-    }
-
-    // Points dataset data has changed
-    case EventType::DatasetDataChanged:
-    {
-        // Cast the data event to a data changed event
-        const auto dataChangedEvent = static_cast<DatasetDataChangedEvent*>(dataEvent);
-
-        // Get the name of the points dataset of which the data changed and print to the console
-        //qDebug() << datasetGuiName << "data changed";
-
-        break;
-    }
-
-    // Points dataset data was removed
-    case EventType::DatasetRemoved:
-    {
-        // Cast the data event to a data removed event
-        const auto dataRemovedEvent = static_cast<DatasetRemovedEvent*>(dataEvent);
-
-        // Get the name of the removed points dataset and print to the console
-        //qDebug() << datasetGuiName << "was removed";
-
-        break;
-    }
-
-    // Points dataset selection has changed
-    case EventType::DatasetDataSelectionChanged:
-    {
-        // Cast the data event to a data selection changed event
-        const auto dataSelectionChangedEvent = static_cast<DatasetDataSelectionChangedEvent*>(dataEvent);
-
-        // Print to the console
-        //qDebug() << datasetGuiName << "selection has changed";
-
-        break;
-    }
-
-    default:
-        break;
-    }
-}
-void XSCPhyTVuPlugin::onDataEventTree(mv::DatasetEvent* dataEvent)
-{
-    // Get smart pointer to dataset that changed
-    const auto changedDataSet = dataEvent->getDataset();
-
-    // Get GUI name of the dataset that changed
-    const auto datasetGuiName = changedDataSet->getGuiName();
-
-    // The data event has a type so that we know what type of data event occurred (e.g. data added, changed, removed, renamed, selection changes)
-    switch (dataEvent->getType()) {
-
-        // A points dataset was added
-    case EventType::DatasetAdded:
-    {
-        // Cast the data event to a data added event
-        const auto dataAddedEvent = static_cast<DatasetAddedEvent*>(dataEvent);
-
-        // Get the GUI name of the added points dataset and print to the console
-        //qDebug() << datasetGuiName << "was added";
-
-        break;
-    }
-
-    // Points dataset data has changed
-    case EventType::DatasetDataChanged:
-    {
-        // Cast the data event to a data changed event
-        const auto dataChangedEvent = static_cast<DatasetDataChangedEvent*>(dataEvent);
-
-        // Get the name of the points dataset of which the data changed and print to the console
-        //qDebug() << datasetGuiName << "data changed";
-
-        break;
-    }
-
-    // Points dataset data was removed
-    case EventType::DatasetRemoved:
-    {
-        // Cast the data event to a data removed event
-        const auto dataRemovedEvent = static_cast<DatasetRemovedEvent*>(dataEvent);
-
-        // Get the name of the removed points dataset and print to the console
-        //qDebug() << datasetGuiName << "was removed";
-
-        break;
-    }
-
-
-    default:
-        break;
-    }
-}
-
-
-
-
-void XSCPhyTVuPlugin::publishSelection(const std::vector<unsigned int>& selectedIDs)
-{
-
 }
 
 
@@ -525,7 +330,7 @@ ViewPlugin* XSCPhyTVuPluginFactory::produce()
 
 mv::DataTypes XSCPhyTVuPluginFactory::supportedDataTypes() const
 {
-    // This example analysis plugin is compatible with points datasets
+    // The view opens from a tree dataset; metadata can be added later by drag and drop.
     DataTypes supportedTypes;
     supportedTypes.append(XSCTreeType);
     return supportedTypes;
@@ -535,66 +340,55 @@ mv::gui::PluginTriggerActions XSCPhyTVuPluginFactory::getPluginTriggerActions(co
 {
     PluginTriggerActions pluginTriggerActions;
 
-    const auto getPluginInstance = [this]() -> XSCPhyTVuPlugin* {
+    const auto getPluginInstance = [this]() {
         return dynamic_cast<XSCPhyTVuPlugin*>(plugins().requestViewPlugin(getKind()));
-        };
+    };
 
-    const auto number_of_datasets = datasets.count();
+    const auto datasetCount = datasets.count();
 
-    if (number_of_datasets == 1 && PluginFactory::areAllDatasetsOfTheSameType(datasets, XSCTreeType)) {
+    if (datasetCount == 1 && PluginFactory::areAllDatasetsOfTheSameType(datasets, XSCTreeType)) {
         Dataset<XSCTree> checkDataset = datasets[0]->getFullDataset<XSCTree>();
 
-        {
-            const auto pluginTriggerAction = new PluginTriggerAction(
-                const_cast<XSCPhyTVuPluginFactory*>(this),
-                this,
-                "XSCPhyTVu",
-                "View JavaScript visualization",
-                StyledIcon("project-diagram"),
-                [this, getPluginInstance, checkDataset](PluginTriggerAction& pluginTriggerAction) -> void {
-                    getPluginInstance()->loadData(checkDataset);
-                }
-            );
+        const auto pluginTriggerAction = new PluginTriggerAction(
+            const_cast<XSCPhyTVuPluginFactory*>(this),
+            this,
+            "XSCPhyTVu",
+            "View JavaScript visualization",
+            StyledIcon("project-diagram"),
+            [getPluginInstance, checkDataset](PluginTriggerAction&) {
+                getPluginInstance()->loadData(checkDataset);
+            }
+        );
 
-            pluginTriggerActions << pluginTriggerAction;
-        }
+        pluginTriggerActions << pluginTriggerAction;
     }
 
     return pluginTriggerActions;
 }
 
-void XSCPhyTVuPlugin::removeSelectionFromScatterplot(std::string clusterName)
+void XSCPhyTVuPlugin::removeSelectionFromScatterplot(std::string)
 {
-    QStringList listofLeaves = {};
+    const QStringList noLeaves;
 
-    if (_chartOptions.getLinkerSettingsHolder().getSelectedLeafValues().getNumberOfOptions() > 0)
-    {
-        _chartOptions.getLinkerSettingsHolder().getSelectedLeafValues().setSelectedOptions(listofLeaves);
+    if (_chartOptions.getLinkerSettingsHolder().getSelectedLeafValues().getNumberOfOptions() > 0) {
+        _chartOptions.getLinkerSettingsHolder().getSelectedLeafValues().setSelectedOptions(noLeaves);
     }
-
 }
 
 void XSCPhyTVuPlugin::addSelectionToScatterplot(std::string clusterName)
 {
-    QStringList listofLeaves = {};
-    if (!clusterName.empty())
-    {
-        QString qClusterName = QString::fromStdString(clusterName);
-        listofLeaves = qClusterName.split(" @%$,$%@ ");
+    QStringList selectedLeaves;
+    if (!clusterName.empty()) {
+        // The delimiter is the shared Qt/JavaScript format for multiple species names.
+        selectedLeaves = QString::fromStdString(clusterName).split(" @%$,$%@ ");
     }
-    if (_chartOptions.getLinkerSettingsHolder().getSelectedLeafValues().getNumberOfOptions() > 0)
-    {
-        _chartOptions.getLinkerSettingsHolder().getSelectedLeafValues().setSelectedOptions(listofLeaves);
+    if (_chartOptions.getLinkerSettingsHolder().getSelectedLeafValues().getNumberOfOptions() > 0) {
+        _chartOptions.getLinkerSettingsHolder().getSelectedLeafValues().setSelectedOptions(selectedLeaves);
     }
-
 }
-void XSCPhyTVuPlugin::addLeftRightSelectionToScatterplot(std::string clusterName)
+void XSCPhyTVuPlugin::passScatterplotLeafPointSelection(std::string)
 {
-
-}
-
-void XSCPhyTVuPlugin::passScatterplotLeafPointSelection(std::string selectedSpecies)
-{
+    // Keep the bridge endpoint available; this view has no scatterplot point-selection action.
 }
 
 void XSCPhyTVuPlugin::alterColorMirrorForRank(std::string selectedSpecies)

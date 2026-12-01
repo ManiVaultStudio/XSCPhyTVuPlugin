@@ -1,15 +1,11 @@
 <RCC>
     <qresource prefix="XSCPhyTVu">
 		<file>XSCPhyTVu_chart/ChartFile.js</file>
-		<file>XSCPhyTVu_chart/DataFile.js</file>
-		<file>XSCPhyTVu_chart/FunctionFile.js</file>
 		<file>XSCPhyTVu_chart/XSCPhyTVu_chart.html</file>
 		<file>XSCPhyTVu_chart/XSCPhyTVu_chart.css</file>
         <file>XSCPhyTVu_chart/XSCPhyTVu_chart.js</file>
     </qresource>
     <qresource prefix="XSCPhyTVu">
-        <file>js_libs/d3.v6.js</file>
-		<file>js_libs/d3.v4.js</file>
 		<file>js_libs/d3.v5.js</file>
 		<file>js_libs/d3-scale-chromatic.v1.min.js</file>
         <file>js_libs/qwebchannel.tools.js</file>

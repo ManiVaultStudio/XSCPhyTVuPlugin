@@ -16,7 +16,7 @@ The view reacts to changes in both tree and metadata datasets. The tree supplies
 
 ## Build
 
-Build with CMake 3.22+ in a ManiVault development environment with Qt 6 Widgets, WebEngineWidgets, and Concurrent; ManiVault Core, PointData, and ClusterData; and `XSCTreeData` plus `XSCTreeMetaData`. The target requests C++17. Set `MV_CSCTD_INSTALL_DIR` and `MV_CSCTMD_INSTALL_DIR`, or override `XSCTREEDATA_LINK_LIBRARY` and `XSCTREEMETADATA_LINK_LIBRARY`, if those plugins are installed elsewhere.
+Build with CMake 3.22+ in a ManiVault development environment with Qt 6 Widgets and WebEngineWidgets; ManiVault Core, PointData, and ClusterData; and `XSCTreeData` plus `XSCTreeMetaData`. The target requests C++17. Set `MV_CSCTD_INSTALL_DIR` and `MV_CSCTMD_INSTALL_DIR`, or override `XSCTREEDATA_LINK_LIBRARY` and `XSCTREEMETADATA_LINK_LIBRARY`, if those plugins are installed elsewhere.
 
 ```powershell
 cmake -S . -B build -DManiVault_INSTALL_DIR="C:/Path/To/ManiVault"

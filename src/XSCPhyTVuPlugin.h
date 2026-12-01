@@ -1,132 +1,76 @@
 #pragma once
 
-#include <ViewPlugin.h>
+#include <string>
+
+#include <QVariantMap>
 #include <Dataset.h>
+#include <ViewPlugin.h>
 #include <XSCTreeData/XSCTreeData.h>
 #include <XSCTreeMetaData/XSCTreeMetaData.h>
-#include "ChartWidget.h"
-#include "ChartOptions.h"
-#include <QWidget>
-#include <widgets/DropWidget.h>
 #include <actions/HorizontalToolbarAction.h>
+#include <widgets/DropWidget.h>
 
-/** All plugin related classes are in the HDPS plugin namespace */
-using namespace mv::plugin;
+#include "ChartOptions.h"
+#include "ChartWidget.h"
 
-/** Drop widget used in this plugin is located in the HDPS gui namespace */
-using namespace mv::gui;
-
-/** Dataset reference used in this plugin is located in the HDPS util namespace */
-using namespace mv::util;
-
-
-
-class XSCPhyTVuPlugin : public ViewPlugin
+/** ManiVault view that renders an XSCTree and its optional metadata. */
+class XSCPhyTVuPlugin : public mv::plugin::ViewPlugin
 {
     Q_OBJECT
 
 public:
-    /**
-     * Constructor
-     * @param factory Pointer to the plugin factory
-     */
-    XSCPhyTVuPlugin(const PluginFactory* factory);
-
-    /** Destructor */
+    XSCPhyTVuPlugin(const mv::plugin::PluginFactory* factory);
     ~XSCPhyTVuPlugin() override = default;
 
-    /** This function is called by the core after the view plugin has been created */
+    /** Set up the chart page, toolbar, and dataset drop target. */
     void init() override;
-    void onDataEventTreeMeta(mv::DatasetEvent* dataEvent);
-    void onDataEventTree(mv::DatasetEvent* dataEvent);
-    /** Store a private reference to the data set that should be displayed */
-    void loadData(const Dataset<XSCTree>& dataset);
 
-public: // Serialization
+    /** Load the reference tree and start or refresh the chart. */
+    void loadData(const mv::Dataset<XSCTree>& dataset);
 
-    /**
-     * Load widget action from variant map
-     * @param Variant map representation of the widget action
-     */
+    // ViewPlugin state is persisted by the host application.
     void fromVariantMap(const QVariantMap& variantMap) override;
-
-    /**
-     * Save widget action to variant map
-     * @return Variant map representation of the widget action
-     */
     QVariantMap toVariantMap() const override;
 
 public slots:
-    /** Converts ManiVault's point data to a json-like data structure that Qt can pass to the JS code */
     ChartWidget& getChartWidget() { return _chartWidget; }
     ChartOptions& getChartOptions() { return _chartOptions; }
-
     mv::Dataset<XSCTree>& getReferenceTreeDataset() { return _referenceTree; }
     mv::Dataset<XSCTreeMeta>& getMetaInfoDataset() { return _metaInfo; }
-
     bool getInitialLoadCompleteflag() { return _initialLoadComplete; }
     void setInitialLoadCompleteflag(int initialLoadComplete) { _initialLoadComplete = initialLoadComplete; }
-
-    bool vectorsHaveSameOrder(const std::vector<QString>& vec1, const std::vector<QString>& vec2);
     void triggerChartJS();
     void triggerInitialChart();
     void ShowDataDropOptions();
+
 private:
-    /** Published selections received from the JS side to ManiVault's core */
-    static void publishSelection(const std::vector<unsigned int>& selectedIDs);
     void removeSelectionFromScatterplot(std::string clusterName);
     void addSelectionToScatterplot(std::string clusterName);
-    void addLeftRightSelectionToScatterplot(std::string clusterName);
     void passScatterplotLeafPointSelection(std::string selectedSpecies);
     void alterColorMirrorForRank(std::string selectedSpecies);
     void alterColorMap(std::string selectedSpecies);
 
-private:
-    ChartWidget            _chartWidget;       // WebWidget that sets up the HTML page
-    //mv::Dataset<Points>   _currentDataSet;    // Reference to currently shown data set
-    ChartOptions            _chartOptions;
-    HorizontalToolbarAction     _toolbarAction;     // Toolbar action that is shown in the main window
-    DropWidget* _dropWidget;                /** Widget for drag and drop behavior */
-    QLabel* _comparisonDatasetNameLabel;   /** Label that show the current dataset name */
-    QLabel* _referenceDatasetNameLabel;
-    QLabel* _metaInfoDatasetNameLabel;
-    mv::Dataset<XSCTree>   _referenceTree;
-    mv::Dataset<XSCTreeMeta>   _metaInfo;
+    ChartWidget _chartWidget;
+    ChartOptions _chartOptions;
+    mv::gui::HorizontalToolbarAction _toolbarAction;
+    mv::gui::DropWidget* _dropWidget = nullptr;
+    mv::Dataset<XSCTree> _referenceTree;
+    mv::Dataset<XSCTreeMeta> _metaInfo;
     bool _initialLoadComplete = false;
-    QString _originalName;
-
 };
 
-/**
- * XSCPhyTVu view plugin factory class
- *
- * Note: Factory does not need to be altered (merely responsible for generating new plugins when requested)
- */
-class XSCPhyTVuPluginFactory : public ViewPluginFactory
+/** Creates XSCPhyTVu view instances and advertises their supported data type. */
+class XSCPhyTVuPluginFactory : public mv::plugin::ViewPluginFactory
 {
+    Q_OBJECT
     Q_INTERFACES(mv::plugin::ViewPluginFactory mv::plugin::PluginFactory)
-        Q_OBJECT
-        Q_PLUGIN_METADATA(IID   "nl.BioVault.XSCPhyTVuPlugin"
-            FILE  "XSCPhyTVuPlugin.json")
+    Q_PLUGIN_METADATA(IID "nl.BioVault.XSCPhyTVuPlugin" FILE "XSCPhyTVuPlugin.json")
 
 public:
-
-    /** Default constructor */
     XSCPhyTVuPluginFactory();
+    ~XSCPhyTVuPluginFactory() override = default;
 
-    /** Destructor */
-    ~XSCPhyTVuPluginFactory() override {}
-
-    /** Creates an instance of the XSCPhyTVu view plugin */
-    ViewPlugin* produce() override;
-
-    /** Returns the data types that are supported by the XSCPhyTVu view plugin */
+    mv::plugin::ViewPlugin* produce() override;
     mv::DataTypes supportedDataTypes() const override;
-
-    /**
-     * Get plugin trigger actions given \p datasets
-     * @param datasets Vector of input datasets
-     * @return Vector of plugin trigger actions
-     */
-    PluginTriggerActions getPluginTriggerActions(const mv::Datasets& datasets) const override;
+    mv::gui::PluginTriggerActions getPluginTriggerActions(const mv::Datasets& datasets) const override;
 };

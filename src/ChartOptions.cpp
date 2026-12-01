@@ -1,43 +1,51 @@
 ﻿#include "ChartOptions.h"
 
-#include <iostream>
-#include <set>
 #include "XSCPhyTVuPlugin.h"
-#include<string>  
+#include "Plugin.h"
+#include <ClusterData/ClusterData.h>
+#include <QDebug>
+#include <QFile>
 #include <QFileDialog>
-#include <QPageLayout>
-#include <QWebEngineView>
-#include <string>
-#include <typeinfo>
+#include <QIcon>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QStringList>
 #include <QSet>
 #include <QJsonValue>
+
+#include <cstdint>
+#include <functional>
+#include <string>
 using namespace mv;
 using namespace mv::gui;
 
 
-bool areStringListsEqual(const QStringList& list1, const QStringList& list2) {
-    // Convert QStringList to QSet for efficient comparison using QSet constructor
-    QSet<QString> set1(list1.begin(), list1.end());
-    QSet<QString> set2(list2.begin(), list2.end());
-
-    // Compare the sets
-    return set1 == set2;
+namespace
+{
+template<typename ActionType>
+ActionType* findActionByPath(mv::plugin::Plugin* plugin, const QString& path)
+{
+    return dynamic_cast<ActionType*>(plugin->findChildByPath(path));
 }
 
-ChartOptions::ChartOptions(XSCPhyTVuPlugin& XSCPhyTVuPlugin, mv::CoreInterface* core) :
-    WidgetAction(&XSCPhyTVuPlugin, "XSCPhyTVuPlugin Chart"),
-    _viewerPlugin(XSCPhyTVuPlugin),
+bool areStringListsEqual(const QStringList& list1, const QStringList& list2)
+{
+    QSet<QString> set1(list1.begin(), list1.end());
+    QSet<QString> set2(list2.begin(), list2.end());
+    return set1 == set2;
+}
+}
+
+ChartOptions::ChartOptions(XSCPhyTVuPlugin& viewerPlugin, mv::CoreInterface* core) :
+    WidgetAction(&viewerPlugin, "XSCPhyTVuPlugin Chart"),
+    _viewerPlugin(viewerPlugin),
     _core(core),
     _extraSettingsHolder(*this),
-    _mainSettingsHolder(*this),
     _metaDataSettingsHolder(*this),
     _linkerSettingsHolder(*this),
+    _mainSettingsHolder(*this),
     _updateSettingsHolder(*this)
-
 {
     setSerializationName("CSCPTV:CrossSpecies Comparison Phylo Tree View Settings");
     _mainSettingsHolder.getMainReferenceTreeSelectionAction().setSerializationName("CSCPTV:Reference tree selection");
@@ -162,48 +170,9 @@ ChartOptions::ChartOptions(XSCPhyTVuPlugin& XSCPhyTVuPlugin, mv::CoreInterface* 
 
     const auto updatespeciesExplorerInMap = [this]() -> void
         {
-/*
-            bool optionsActionHasOptions = !_linkerSettingsHolder.getSelectedLeafValues().getOptions().isEmpty();
-            bool stringActionHasOptions = !_linkerSettingsHolder.getTreeLeafSelectionValueQT().getString().isEmpty();
-
-            bool bothListsEqual = false;
-            if (optionsActionHasOptions&& stringActionHasOptions) {
-                QStringList temp = _linkerSettingsHolder.getTreeLeafSelectionValueQT().getString().split(" @%$,$%@ ");
-                QStringList species = _linkerSettingsHolder.getSelectedLeafValues().getSelectedOptions();
-
-                std::sort(temp.begin(), temp.end());
-                std::sort(species.begin(), species.end());
-                bothListsEqual = (temp == species);
-            }
-
-            if (!stringActionHasOptions)
-            {
-                _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(true);
-                _updateSettingsHolder.getRevertButtonAction().setDisabled(true);
-            }
-            else
-            {
-                if (!optionsActionHasOptions)
-                {
-                    _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(true);
-                    _updateSettingsHolder.getRevertButtonAction().setDisabled(false);
-                }
-                else
-                {
-                    if (bothListsEqual)
-                    {
-                        _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(false);
-                        _updateSettingsHolder.getRevertButtonAction().setDisabled(true);
-                    }
-                    else
-                    {
-                        _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(false);
-                        _updateSettingsHolder.getRevertButtonAction().setDisabled(false);
-                    }
-                }
-            }*/
             _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(false);
             _updateSettingsHolder.getRevertButtonAction().setDisabled(false);
+            // Use the delimiter expected by the chart's Qt/JavaScript selection bridge.
             QString selectionString = _linkerSettingsHolder.getSelectedLeafValues().getSelectedOptions().join(" @%$,$%@ ");
             _viewerPlugin.getChartWidget().setLeafSelectionOneWayFromQT(selectionString);
 
@@ -212,7 +181,6 @@ ChartOptions::ChartOptions(XSCPhyTVuPlugin& XSCPhyTVuPlugin, mv::CoreInterface* 
     connect(&_linkerSettingsHolder.getSelectedLeafValues(), &OptionsAction::selectedOptionsChanged, this, updatespeciesExplorerInMap);
     const auto revertButtomUpdate = [this]() -> void
         {
-            //_updateSettingsHolder.getRevertButtonAction().setDisabled(true);
             QString selectionString = _linkerSettingsHolder.getTreeLeafSelectionValueQT().getString();
             _viewerPlugin.getChartWidget().setLeafSelectionFromQT(selectionString);
         };
@@ -282,47 +250,6 @@ ChartOptions::ChartOptions(XSCPhyTVuPlugin& XSCPhyTVuPlugin, mv::CoreInterface* 
 
     const auto leafStringUpdate = [this]() -> void
         {
-           /* bool optionsActionHasOptions = !_linkerSettingsHolder.getSelectedLeafValues().getOptions().isEmpty();
-            bool stringActionHasOptions = !_linkerSettingsHolder.getTreeLeafSelectionValueQT().getString().isEmpty();
-
-            bool bothListsEqual = false;
-            if (optionsActionHasOptions && stringActionHasOptions) {
-                QStringList temp = _linkerSettingsHolder.getTreeLeafSelectionValueQT().getString().split(" @%$,$%@ ");
-                QStringList species = _linkerSettingsHolder.getSelectedLeafValues().getSelectedOptions();
-
-                std::sort(temp.begin(), temp.end());
-                std::sort(species.begin(), species.end());
-                bothListsEqual = (temp == species);
-            }
-
-            if (!stringActionHasOptions)
-            {
-                _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(true);
-                _updateSettingsHolder.getRevertButtonAction().setDisabled(true);
-            }
-            else
-            {
-                if (!optionsActionHasOptions)
-                {
-                    _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(true);
-                    _updateSettingsHolder.getRevertButtonAction().setDisabled(false);
-                }
-                else
-                {
-                    if (bothListsEqual)
-                    {
-                        _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(false);
-                        _updateSettingsHolder.getRevertButtonAction().setDisabled(true);
-                    }
-                    else
-                    {
-                        _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(false);
-                        _updateSettingsHolder.getRevertButtonAction().setDisabled(false);
-                    }
-                }
-            }
-            */
-
             _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(false);
             _updateSettingsHolder.getRevertButtonAction().setDisabled(false);
 
@@ -332,48 +259,6 @@ ChartOptions::ChartOptions(XSCPhyTVuPlugin& XSCPhyTVuPlugin, mv::CoreInterface* 
 
     const auto viewsButtomUpdate = [this]() -> void
         {
-            /*
-            bool optionsActionHasOptions = !_linkerSettingsHolder.getSelectedLeafValues().getOptions().isEmpty();
-            bool stringActionHasOptions = !_linkerSettingsHolder.getTreeLeafSelectionValueQT().getString().isEmpty();
-
-            bool bothListsEqual = false;
-            if (optionsActionHasOptions && stringActionHasOptions) {
-                QStringList temp = _linkerSettingsHolder.getTreeLeafSelectionValueQT().getString().split(" @%$,$%@ ");
-                QStringList species = _linkerSettingsHolder.getSelectedLeafValues().getSelectedOptions();
-
-                std::sort(temp.begin(), temp.end());
-                std::sort(species.begin(), species.end());
-                bothListsEqual = (temp == species);
-            }
-
-            if (!stringActionHasOptions)
-            {
-                _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(true);
-                _updateSettingsHolder.getRevertButtonAction().setDisabled(true);
-            }
-            else
-            {
-                if (!optionsActionHasOptions)
-                {
-                    _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(true);
-                    _updateSettingsHolder.getRevertButtonAction().setDisabled(false);
-                }
-                else
-                {
-                    if (bothListsEqual)
-                    {
-                        _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(false);
-                        _updateSettingsHolder.getRevertButtonAction().setDisabled(true);
-                    }
-                    else
-                    {
-                        _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(false);
-                        _updateSettingsHolder.getRevertButtonAction().setDisabled(false);
-                    }
-                }
-            }
-            */
-
             _updateSettingsHolder.getUpdateViewsButtonAction().setDisabled(false);
             _updateSettingsHolder.getRevertButtonAction().setDisabled(false);
 
@@ -477,31 +362,12 @@ ChartOptions::ChartOptions(XSCPhyTVuPlugin& XSCPhyTVuPlugin, mv::CoreInterface* 
         };
 
     connect(&_extraSettingsHolder.getColorMapAction(), &ColorMap1DAction::imageChanged, this, colormapFilter);
-/*
-    const auto showExpandAllSelection = [this]() -> void
-        {
-            
-            if (_extraSettingsHolder.getExpandAllAction().isChecked())
-            {
-                _viewerPlugin.getChartWidget().setExpandAll("T");
-            }
-            else
-            {
-                _viewerPlugin.getChartWidget().setExpandAll("F");
-            }
-            
-        };*/
-    //connect(&_extraSettingsHolder.getExpandAllAction(), &ToggleAction::toggled, this, showExpandAllSelection);
-    
-
 }
 
 
 
 void ChartOptions::updateChartDataJS()
 {
-
-    std::string resultString = "";
     if (_mainSettingsHolder.getMainReferenceTreeSelectionAction().getCurrentDataset().isValid()  && _mainSettingsHolder.getMainReferenceTreeSelectionAction().getCurrentText() != "")
     {
 
@@ -544,20 +410,6 @@ bool ChartOptions::hasEmptyGeneRecursive(const QJsonObject& treeData) {
 }
 
 
-std::vector<double> getCondensedDistanceMatrix(const std::vector<double>& distanceMatrix, int n) {
-    std::vector<double> condensedMatrix;
-    condensedMatrix.reserve(n * (n - 1) / 2); // Reserve space for upper triangle excluding diagonal
-
-    int index = 0;
-    for (int i = 0; i < n; ++i) {
-        for (int j = i + 1; j < n; ++j) {
-            condensedMatrix.push_back(distanceMatrix[i * n + j]); // Accessing upper triangle elements
-            index++;
-        }
-    }
-
-    return condensedMatrix;
-}
 void ChartOptions::modifyTreeData(QJsonObject& treeData, bool emptyGeneFlag) {
     // Remove the specified keys if they exist
     if (emptyGeneFlag) {
@@ -612,20 +464,6 @@ QStringList ChartOptions::extractTraitPropertyOptionValues(QString propertyType,
 }
 
 
-
-QString extractMetaOptionValues(QString key, QJsonObject data) {
-    QJsonObject result;
-
-    // Iterate over all keys in the input data
-    for (auto it = data.begin(); it != data.end(); ++it) {
-        // If the value associated with this key is an object and contains the desired key
-        if (it.value().isObject() && it.value().toObject().contains(key)) {
-            // Add this key-value pair to the result
-            result.insert(it.key(), QJsonObject({ {key, it.value().toObject().value(key)} }));
-        }
-    }
-    return QString(QJsonDocument(result).toJson(QJsonDocument::Compact));
-}
 
 QString ChartOptions::filterData(const QString& key, const QString& category, const QJsonObject& data) {
     QJsonObject result;
@@ -729,95 +567,72 @@ void ChartOptions::disableTraitOptions()
 
 void ChartOptions::traitDatasetModify()
 {
-    if (_metaDataSettingsHolder.getTraitDatasetSelectionAction().getCurrentDataset().isValid() && _metaDataSettingsHolder.getTraitDatasetSelectionAction().getCurrentText() != "")
-    {
-        Dataset<XSCTreeMeta> metaDataDataset = mv::data().getDataset<XSCTreeMeta>(_metaDataSettingsHolder.getTraitDatasetSelectionAction().getCurrentDataset()->getId());
+    const auto& metadataPicker = _metaDataSettingsHolder.getTraitDatasetSelectionAction();
+    if (!metadataPicker.getCurrentDataset().isValid() || metadataPicker.getCurrentText().isEmpty())
+        return;
 
-        QStringList metaDataLeafNames = metaDataDataset->getTreeMetaLeafNames();
-        if (metaDataLeafNames.size() > 0)
-        {
-
-    if ( _mainSettingsHolder.getMainReferenceTreeSelectionAction().getCurrentText() != "" &&  _mainSettingsHolder.getMainReferenceTreeSelectionAction().getCurrentDataset().isValid())
-    {
-        QStringList referenceTreeLeafNames = mv::data().getDataset<XSCTree>(_mainSettingsHolder.getMainReferenceTreeSelectionAction().getCurrentDataset()->getId())->getTreeLeafNames();
-       
-        if (areStringListsEqual(referenceTreeLeafNames, metaDataLeafNames))
-        {
-            _viewerPlugin.getMetaInfoDataset().setDataset(metaDataDataset.getDataset());
-            std::vector<QString> compareDimensions;
-
-            {
-
-
-                if (metaDataDataset.isValid())
-                {
-                    auto propertyString = metaDataDataset->getTreeMetaPropertyNames();
-                    QStringList propertyOptionsString = extractTraitPropertyOptionValues("String", propertyString);
-                    QStringList propertyOptionsNumeric = extractTraitPropertyOptionValues("Numeric", propertyString);
-                    QStringList propertyOptionsColor = extractTraitPropertyOptionValues("Color", propertyString);
-
-                    auto traitSelectedColor = _metaDataSettingsHolder.getColorTraitAction().getCurrentText();
-                    auto traitSelectedNumeric = _metaDataSettingsHolder.getNumericTraitAction().getCurrentText();
-                    auto traitSelectedString = _metaDataSettingsHolder.getStringTraitAction().getCurrentText();
-
-                    _metaDataSettingsHolder.getStringTraitAction().setOptions(propertyOptionsString);
-                    _metaDataSettingsHolder.getColorTraitAction().setOptions(propertyOptionsColor);
-                    _metaDataSettingsHolder.getNumericTraitAction().setOptions(propertyOptionsNumeric);
-                    _updateSettingsHolder.getReverseSearchTraitSelection().setOptions(propertyOptionsNumeric);
-                    if (traitSelectedColor != "")
-                    {
-                        if (propertyOptionsColor.contains(traitSelectedColor))
-                        {
-                            _metaDataSettingsHolder.getColorTraitAction().setCurrentText(traitSelectedColor);
-                        }
-                    }
-                    if (traitSelectedString != "")
-                    {
-                        if (propertyOptionsString.contains(traitSelectedString))
-                        {
-                            _metaDataSettingsHolder.getStringTraitAction().setCurrentText(traitSelectedString);
-                        }
-                    }
-                    if (traitSelectedNumeric != "")
-                    {
-                        if (propertyOptionsNumeric.contains(traitSelectedNumeric))
-                        {
-                            _metaDataSettingsHolder.getNumericTraitAction().setCurrentText(traitSelectedNumeric);
-                        }
-                    }
-
-                }
-
-            }
-
-
-
-        }
-        else
-        {
-            qDebug()<<"The leaf names of the reference tree and the meta data tree do not match";
-        }
+    auto metadataDataset = mv::data().getDataset<XSCTreeMeta>(metadataPicker.getCurrentDataset()->getId());
+    if (!metadataDataset.isValid()) {
+        qDebug() << "Meta Data Dataset not valid";
+        return;
     }
-    else
-    {
-        qDebug()<<"Tree Dataset not valid";
+
+    const auto metadataLeaves = metadataDataset->getTreeMetaLeafNames();
+    if (metadataLeaves.isEmpty()) {
+        qDebug() << "Meta Data Dataset not valid";
+        return;
     }
+
+    const auto& referenceTreePicker = _mainSettingsHolder.getMainReferenceTreeSelectionAction();
+    if (referenceTreePicker.getCurrentText().isEmpty() || !referenceTreePicker.getCurrentDataset().isValid()) {
+        qDebug() << "Tree Dataset not valid";
+        return;
     }
+
+    auto referenceTree = mv::data().getDataset<XSCTree>(referenceTreePicker.getCurrentDataset()->getId());
+    if (!referenceTree.isValid()) {
+        qDebug() << "Tree Dataset not valid";
+        return;
     }
-    else
-    {
-        qDebug()<<"Meta Data Dataset not valid";
-        }
+
+    const auto referenceLeaves = referenceTree->getTreeLeafNames();
+    if (!areStringListsEqual(referenceLeaves, metadataLeaves)) {
+        qDebug() << "The leaf names of the reference tree and the meta data tree do not match";
+        return;
+    }
+
+    _viewerPlugin.getMetaInfoDataset().setDataset(metadataDataset.getDataset());
+
+    const auto propertyNames = metadataDataset->getTreeMetaPropertyNames();
+    const QStringList stringOptions = extractTraitPropertyOptionValues("String", propertyNames);
+    const QStringList numericOptions = extractTraitPropertyOptionValues("Numeric", propertyNames);
+    const QStringList colorOptions = extractTraitPropertyOptionValues("Color", propertyNames);
+
+    const QString selectedColor = _metaDataSettingsHolder.getColorTraitAction().getCurrentText();
+    const QString selectedNumeric = _metaDataSettingsHolder.getNumericTraitAction().getCurrentText();
+    const QString selectedString = _metaDataSettingsHolder.getStringTraitAction().getCurrentText();
+
+    _metaDataSettingsHolder.getStringTraitAction().setOptions(stringOptions);
+    _metaDataSettingsHolder.getColorTraitAction().setOptions(colorOptions);
+    _metaDataSettingsHolder.getNumericTraitAction().setOptions(numericOptions);
+    _updateSettingsHolder.getReverseSearchTraitSelection().setOptions(numericOptions);
+
+    if (!selectedColor.isEmpty() && colorOptions.contains(selectedColor))
+        _metaDataSettingsHolder.getColorTraitAction().setCurrentText(selectedColor);
+    if (!selectedString.isEmpty() && stringOptions.contains(selectedString))
+        _metaDataSettingsHolder.getStringTraitAction().setCurrentText(selectedString);
+    if (!selectedNumeric.isEmpty() && numericOptions.contains(selectedNumeric))
+        _metaDataSettingsHolder.getNumericTraitAction().setCurrentText(selectedNumeric);
 }
 
-void ChartOptions::onDataEventTree(mv::DatasetEvent* dataEvent)
+void ChartOptions::onDataEventTree(mv::DatasetEvent*)
 {
 
 
     changeLoader();
 }
 
-void ChartOptions::onDataEventTreeMeta(mv::DatasetEvent* dataEvent)
+void ChartOptions::onDataEventTreeMeta(mv::DatasetEvent*)
 {
     changeLoader();
 
@@ -828,17 +643,6 @@ void ChartOptions::initLoader()
     if (!_viewerPlugin.getInitialLoadCompleteflag())
     {
         
-        //_viewerPlugin.getChartWidget().setTreeColorMap(QString::fromStdString("Magma*%*F"));
-        /*
-        if (_extraSettingsHolder.getExpandAllAction().isChecked())
-        {
-            _viewerPlugin.getChartWidget().setExpandAll("T");
-        }
-        else
-        {
-            _viewerPlugin.getChartWidget().setExpandAll("F");
-        }
-        */
         if (_metaDataSettingsHolder.getTraitDatasetSelectionAction().getCurrentText() != "" && _metaDataSettingsHolder.getTraitDatasetSelectionAction().getCurrentDataset().isValid() && _mainSettingsHolder.getMainReferenceTreeSelectionAction().getCurrentText() != "" &&  _mainSettingsHolder.getMainReferenceTreeSelectionAction().getCurrentDataset().isValid())
         {
             if (_metaDataSettingsHolder.getColorTraitAction().getCurrentText() != "")
@@ -934,7 +738,6 @@ inline ChartOptions::ExtraSettingsHolder::ExtraSettingsHolder(ChartOptions& char
     setIcon(mv::util::StyledIcon("toolbox"));
     setPopupSizeHint(QSize(350, 0));
     setConfigurationFlag(WidgetAction::ConfigurationFlag::ForceCollapsedInGroup);
-    //addAction(&_expandAllAction);
     _expandAllAction.setChecked(true);
     addAction(&_treeColorMapAction);
     addAction(&_disableAcceptDatasetDrops);

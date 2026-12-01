@@ -8,7 +8,6 @@ PROJECT("XSCPhyTVuPlugin")
 # -----------------------------------------------------------------------------
 # CMake Options
 # -----------------------------------------------------------------------------
-set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_AUTOMOC ON)
 
@@ -30,8 +29,7 @@ if(NOT DEFINED MV_CSCTMD_INSTALL_DIR)
     set(MV_CSCTMD_INSTALL_DIR ${ManiVault_INSTALL_DIR} CACHE PATH "Directory where tree meta data is installed")
 endif()
 
-#find_package(OpenSSL REQUIRED)
-find_package(Qt6 COMPONENTS Widgets WebEngineWidgets Concurrent REQUIRED)
+find_package(Qt6 COMPONENTS Widgets WebEngineWidgets REQUIRED)
 
 find_package(ManiVault COMPONENTS Core PointData ClusterData CONFIG QUIET)
 
@@ -49,35 +47,19 @@ set(XSCPhyTVu_SOURCES
     src/XSCPhyTVuPlugin.json
 )
 
-set(PLUGIN_MOC_HEADERS
-	src/XSCPhyTVuPlugin.h
-)
-
 set(WEB_MAIN
     res/XSCPhyTVu_chart/XSCPhyTVu_chart.html
     res/XSCPhyTVu_chart/XSCPhyTVu_chart.js
     res/XSCPhyTVu_chart/ChartFile.js
-    res/XSCPhyTVu_chart/DataFile.js
-    res/XSCPhyTVu_chart/FunctionFile.js
 	res/XSCPhyTVu_chart/XSCPhyTVu_chart.css
 )
 
 set(WEB_LIBS
-    res/js_libs/d3.v6.js
-    res/js_libs/d3.v4.js
     res/js_libs/d3.v5.js
     res/js_libs/d3-scale-chromatic.v1.min.js
     res/js_libs/qwebchannel.tools.js
 )
 
-set(Lib
-    src/lib/Clustering/fastcluster.cpp
-	src/lib/Clustering/fastcluster.h
-	src/lib/Clustering/fastcluster_dm.h
-	src/lib/Clustering/fastcluster_R_dm.h
-	src/lib/JSONnlohmann/json.hpp
-	src/lib/JSONnlohmann/json_fwd.hpp
-)
 set(AUX
     res/XSCPhyTVu_chart.qrc
 )
@@ -87,16 +69,13 @@ qt6_add_resources(RESOURCE_FILES res/XSCPhyTVu_chart.qrc)
 source_group( Plugin FILES ${XSCPhyTVu_SOURCES})
 source_group(Web\\MainCode FILES ${WEB_MAIN})
 source_group(Web\\LibraryFiles FILES ${WEB_LIBS})
-source_group( ResourceFiles FILES ${RESOURCES})
-source_group( LibFiles FILES ${Lib})
-source_group( ResourceFiles\\generated FILES ${CMAKE_CURRENT_BINARY_DIR}/qrc_phylo_tree_view_resources.cpp)
 source_group( Aux FILES ${AUX})
 
 # -----------------------------------------------------------------------------
 # CMake Target
 # -----------------------------------------------------------------------------
 # Create dynamic library for the plugin
-add_library(${PROJECT_NAME} SHARED ${XSCPhyTVu_SOURCES} ${AUX} ${RESOURCES} ${RESOURCE_FILES} ${WEB_MAIN} ${WEB_LIBS} ${Lib} )
+add_library(${PROJECT_NAME} SHARED ${XSCPhyTVu_SOURCES} ${AUX} ${RESOURCE_FILES} ${WEB_MAIN} ${WEB_LIBS})
 
 # -----------------------------------------------------------------------------
 # Target include directories
@@ -105,7 +84,6 @@ add_library(${PROJECT_NAME} SHARED ${XSCPhyTVu_SOURCES} ${AUX} ${RESOURCES} ${RE
 target_include_directories(${PROJECT_NAME} PRIVATE "${ManiVault_INCLUDE_DIR}")
 target_include_directories(${PROJECT_NAME} PRIVATE "${MV_CSCTD_INSTALL_DIR}/$<CONFIGURATION>/include/")
 target_include_directories(${PROJECT_NAME} PRIVATE "${MV_CSCTMD_INSTALL_DIR}/$<CONFIGURATION>/include/")
-#target_include_directories(${PROJECT_NAME} PRIVATE "${PROJECT_SOURCE_DIR}/3rdparty/curl/include/")
 
 
 # -----------------------------------------------------------------------------
@@ -121,7 +99,6 @@ target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_17)
 # Link to Qt libraries
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::Widgets)
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::WebEngineWidgets)
-target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::Concurrent )
 
 
 # Allow override of plugin library paths from the build system

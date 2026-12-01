@@ -1,11 +1,4 @@
 #include "ChartWidget.h"
-#include "util/FileUtil.h"
-#include <fstream>
-#include <string>
-#include <iostream>
-#include <QVBoxLayout>
-#include <chrono>
-#include <cassert>
 
 ChartCommunicationObject::ChartCommunicationObject(ChartWidget* parent)
     :
@@ -18,20 +11,17 @@ ChartCommunicationObject::ChartCommunicationObject(ChartWidget* parent)
 
 void ChartCommunicationObject::js_passSelectionSpecies1ToQt(QString data)
 {
-    //qDebug() << "\nReceived from Javascript to QT\n";
     _parent->js_passSelectionSpecies1ToQt(data.toStdString());
 }
 
 
 void ChartCommunicationObject::js_passSelectionSpecies2ToQt(QString data)
 {
-    //qDebug() << "\nReceived from Javascript to QT\n";
     _parent->js_passSelectionSpecies2ToQt(data.toStdString());
 }
 
 void ChartCommunicationObject::js_crossspeciesclusterSelection(QString data)
 {
-    //qDebug() << "\nReceived from Javascript to QT\n";
     _parent->js_crossspeciesclusterSelection(data.toStdString());
 }
 
@@ -63,13 +53,6 @@ void ChartCommunicationObject::js_alterColorMapToQt(QVariant data)
 
     _parent->js_alterColorMapToQt(data.toString().toStdString());
 }
-/*
-void ChartCommunicationObject::js_addLeftRightSelectionToScatterplot(QVariant data)
-{
-
-    _parent->js_addLeftRightSelectionToScatterplot(data.toString().toStdString());
-}
-*/
 ChartWidget::ChartWidget() :
     loaded(false)
 {
@@ -77,11 +60,6 @@ ChartWidget::ChartWidget() :
     _communicationObject = new ChartCommunicationObject(this);
     init(_communicationObject);
     setMinimumHeight(140);
-}
-
-ChartWidget::~ChartWidget()
-{
-
 }
 
 void ChartWidget::setData(QString visDataContent)
@@ -102,12 +80,6 @@ void ChartWidget::setTreeColorMap(QString visColorContent)
 {
     emit _communicationObject->qt_setTreeColorMap(visColorContent);
 }
-/*
-void ChartWidget::setShowReferenceTree(QString visColorContent)
-{
-    emit _communicationObject->qt_setShowReferenceTree(visColorContent);
-}
-*/
 void ChartWidget::setLeafSelectionFromQT(QString visColorContent)
 {
     emit _communicationObject->qt_setLeafSelectionFromQT(visColorContent);
@@ -121,12 +93,6 @@ void ChartWidget::setDisableTraitOptions(QString visColorContent)
 {
     emit _communicationObject->qt_setDisableTraitOptions(visColorContent);
 }
-/*
-void ChartWidget::setExpandAll(QString visColorContent)
-{
-    emit _communicationObject->qt_setExpandAll(visColorContent);
-}
-*/
 void ChartWidget::setTraitColor(QString visColorContent)
 {
     emit _communicationObject->qt_setTraitColor(visColorContent);
@@ -139,12 +105,6 @@ void ChartWidget::setTraitNumeric(QString visColorContent)
 {
     emit _communicationObject->qt_setTraitNumeric(visColorContent);
 }
-/*
-void ChartWidget::setClusterMethod(QString visColorContent)
-{
-       emit _communicationObject->qt_setClusterMethod(visColorContent);
-}
-*/
 void ChartWidget::setSpecies1(QString species1)
 {
 
@@ -191,12 +151,6 @@ void ChartWidget::js_alterColorMapToQt(std::string selectedIDs)
 {
     emit alterColorMapToQt(selectedIDs);
 }
-/*
-void ChartWidget::js_addLeftRightSelectionToScatterplot(std::string selectedIDs)
-{
-    emit addLeftRightSelectionToScatterplot(selectedIDs);
-}
-*/
 void ChartWidget::js_passSelectionSpecies2ToQt(std::string selectedIDs)
 {
     emit passSelectionSpecies2ToQt(selectedIDs);
