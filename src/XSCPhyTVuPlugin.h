@@ -57,7 +57,7 @@ public: // Serialization
     QVariantMap toVariantMap() const override;
 
 public slots:
-    /** Converts ManiVault's point data to a json-like data structure that Qt can pass to the JS code */
+    /** Returns the chart widget used to display the tree view. */
     ChartWidget& getChartWidget() { return _chartWidget; }
     ChartOptions& getChartOptions() { return _chartOptions; }
 
@@ -83,7 +83,6 @@ private:
 
 private:
     ChartWidget            _chartWidget;       // WebWidget that sets up the HTML page
-    //mv::Dataset<Points>   _currentDataSet;    // Reference to currently shown data set
     ChartOptions            _chartOptions;
     HorizontalToolbarAction     _toolbarAction;     // Toolbar action that is shown in the main window
     DropWidget* _dropWidget;                /** Widget for drag and drop behavior */

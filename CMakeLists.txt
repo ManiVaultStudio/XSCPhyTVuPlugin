@@ -8,7 +8,6 @@ PROJECT("XSCPhyTVuPlugin")
 # -----------------------------------------------------------------------------
 # CMake Options
 # -----------------------------------------------------------------------------
-set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_AUTOMOC ON)
 
@@ -33,7 +32,7 @@ endif()
 #find_package(OpenSSL REQUIRED)
 find_package(Qt6 COMPONENTS Widgets WebEngineWidgets Concurrent REQUIRED)
 
-find_package(ManiVault COMPONENTS Core PointData ClusterData CONFIG QUIET)
+find_package(ManiVault COMPONENTS Core ClusterData CONFIG QUIET)
 
 # -----------------------------------------------------------------------------
 # Source files
@@ -156,22 +155,7 @@ endif()
 
 # Link to ManiVault and data plugins
 target_link_libraries(${PROJECT_NAME} PRIVATE ManiVault::Core)
-target_link_libraries(${PROJECT_NAME} PRIVATE ManiVault::PointData)
 target_link_libraries(${PROJECT_NAME} PRIVATE ManiVault::ClusterData)
-
-# Shared utilities for storage-neutral PointData access.
-if(NOT TARGET ManiVaultStudio::StreamedPointData)
-    include(FetchContent)
-    FetchContent_Declare(ManiVaultStudioStreamedPointData
-        GIT_REPOSITORY https://github.com/sbvis/manivault-studio-streamed-point-data.git
-        GIT_TAG 36ef1261dbc72d85d1f4525026c23f5a49ef0bbe
-    )
-    FetchContent_MakeAvailable(ManiVaultStudioStreamedPointData)
-endif()
-target_link_libraries(${PROJECT_NAME} PRIVATE ManiVaultStudio::StreamedPointData)
-
-# Prevent future code from bypassing the storage-neutral PointData access API.
-include(cmake/StreamingApiLint.cmake)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE "${XSCTREEDATA_LINK_LIBRARY}")
 target_link_libraries(${PROJECT_NAME} PRIVATE "${XSCTREEMETADATA_LINK_LIBRARY}")

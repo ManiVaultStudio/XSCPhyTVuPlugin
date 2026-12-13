@@ -62,14 +62,14 @@
                                               "hastrait": true,
                                               "iscollapsed": false,
                                               "branchLength": 1.8457,
-                                              "name": "rhesus_macaque"
+                                              "name": "macaque_rhesus"
                                             },
                                             {
                                               "color": "#000000",
                                               "hastrait": true,
                                               "iscollapsed": false,
                                               "branchLength": 1.8457,
-                                              "name": "pig_tailed_macaque"
+                                              "name": "macaque_nemestrina"
                                             }
                                           ],
                                           "id": 3,
@@ -82,7 +82,7 @@
                                           "hastrait": true,
                                           "iscollapsed": false,
                                           "branchLength": 6.0275,
-                                          "name": "olive_baboon"
+                                          "name": "baboon"
                                         }
                                       ],
                                       "id": 4,
@@ -118,7 +118,7 @@
                                       "hastrait": true,
                                       "iscollapsed": false,
                                       "branchLength": 14.915,
-                                      "name": "south_american_squirrel_monkey"
+                                      "name": "squirrel_monkey"
                                     },
                                     {
                                       "color": "#000000",
@@ -181,7 +181,7 @@
                               "hastrait": true,
                               "iscollapsed": false,
                               "branchLength": 50.7453,
-                              "name": "gray_mouse_lemur"
+                              "name": "mouse_lemur"
                             }
                           ],
                           "id": 11,
