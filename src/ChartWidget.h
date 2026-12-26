@@ -1,6 +1,5 @@
 #pragma once
 
-//#include "SelectionListener.h"
 #include "widgets/WebWidget.h"
 #include <QMouseEvent>
 #include <QComboBox>
@@ -9,7 +8,6 @@
 class QWebEngineView;
 class QWebEnginePage;
 class QWebChannel;
-
 
 class ChartWidget;
 
@@ -81,7 +79,6 @@ public:
     //void setClusterMethod(QString visColorContent);
 protected:
 
-
 signals:
     void widgetInitialized();
     void passSelectionSpecies1ToQt(std::string selectedIDs);
@@ -111,7 +108,6 @@ private slots:
 
 private:
     ChartCommunicationObject* _communicationObject;
-
 
     /** Whether the web view has loaded and web-functions are ready to be called. */
     bool loaded;

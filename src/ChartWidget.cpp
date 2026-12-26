@@ -18,34 +18,26 @@ ChartCommunicationObject::ChartCommunicationObject(ChartWidget* parent)
 
 }
 
-
-
 void ChartCommunicationObject::js_passSelectionSpecies1ToQt(QString data)
 {
-    //qDebug() << "\nReceived from Javascript to QT\n";
     _parent->js_passSelectionSpecies1ToQt(data.toStdString());
 }
 
-
 void ChartCommunicationObject::js_passSelectionSpecies2ToQt(QString data)
 {
-    //qDebug() << "\nReceived from Javascript to QT\n";
     _parent->js_passSelectionSpecies2ToQt(data.toStdString());
 }
 
 void ChartCommunicationObject::js_crossspeciesclusterSelection(QString data)
 {
-    //qDebug() << "\nReceived from Javascript to QT\n";
     _parent->js_crossspeciesclusterSelection(data.toStdString());
 }
-
 
 void ChartCommunicationObject::js_removeSelectionFromScatterplot(QVariant data)
 {
 
     _parent->js_removeSelectionFromScatterplot(data.toString().toStdString());
 }
-
 
 void ChartCommunicationObject::js_addSelectionToScatterplot(QVariant data)
 {
@@ -94,7 +86,7 @@ void ChartWidget::shutdown()
 {
     getView()->stop();
     getPage()->setWebChannel(nullptr);
-    disconnect(_communicationObject, nullptr, nullptr, nullptr);
+    _communicationObject->blockSignals(true);
 }
 
 void ChartWidget::setData(QString visDataContent)
@@ -176,12 +168,10 @@ void ChartWidget::setSelectedCrossspeciescluster(QString visDataContent)
     emit _communicationObject->qt_setSelectedCrossspeciescluster(visDataContent);
 }
 
-
 void ChartWidget::js_passSelectionSpecies1ToQt(std::string selectedIDs)
 {
     emit passSelectionSpecies1ToQt(selectedIDs);
 }
-
 
 void ChartWidget::js_removeSelectionFromScatterplot(std::string selectedIDs)
 {
@@ -239,4 +229,3 @@ void ChartWidget::addDataOption(const QString option)
     else
         dataOptionBuffer.append(option);
 }
-

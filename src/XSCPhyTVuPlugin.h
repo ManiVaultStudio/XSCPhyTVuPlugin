@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include <ViewPlugin.h>
 #include <Dataset.h>
 #include <XSCTreeData/XSCTreeData.h>
@@ -37,8 +39,6 @@ public:
 
     /** This function is called by the core after the view plugin has been created */
     void init() override;
-    void onDataEventTreeMeta(mv::DatasetEvent* dataEvent);
-    void onDataEventTree(mv::DatasetEvent* dataEvent);
     /** Store a private reference to the data set that should be displayed */
     void loadData(const Dataset<XSCTree>& dataset);
 
@@ -67,13 +67,11 @@ public slots:
     bool getInitialLoadCompleteflag() { return _initialLoadComplete; }
     void setInitialLoadCompleteflag(int initialLoadComplete) { _initialLoadComplete = initialLoadComplete; }
 
-    bool vectorsHaveSameOrder(const std::vector<QString>& vec1, const std::vector<QString>& vec2);
+    bool vectorsHaveSameOrder(const std::vector<QString>& first, const std::vector<QString>& second);
     void triggerChartJS();
     void triggerInitialChart();
     void ShowDataDropOptions();
 private:
-    /** Published selections received from the JS side to ManiVault's core */
-    static void publishSelection(const std::vector<unsigned int>& selectedIDs);
     void removeSelectionFromScatterplot(std::string clusterName);
     void addSelectionToScatterplot(std::string clusterName);
     void addLeftRightSelectionToScatterplot(std::string clusterName);
@@ -86,9 +84,6 @@ private:
     ChartOptions            _chartOptions;
     HorizontalToolbarAction     _toolbarAction;     // Toolbar action that is shown in the main window
     DropWidget* _dropWidget;                /** Widget for drag and drop behavior */
-    QLabel* _comparisonDatasetNameLabel;   /** Label that show the current dataset name */
-    QLabel* _referenceDatasetNameLabel;
-    QLabel* _metaInfoDatasetNameLabel;
     mv::Dataset<XSCTree>   _referenceTree;
     mv::Dataset<XSCTreeMeta>   _metaInfo;
     bool _initialLoadComplete = false;

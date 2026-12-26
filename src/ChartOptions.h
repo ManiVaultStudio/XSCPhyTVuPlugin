@@ -173,16 +173,11 @@ public:
 
 
 public:
-    void onDataEventTree(mv::DatasetEvent* dataEvent);
-    void onDataEventTreeMeta(mv::DatasetEvent* dataEvent);
-
-protected:
-
-public:
     ChartOptions(XSCPhyTVuPlugin& XSCPhyTVuPlugin, mv::CoreInterface* core);
 
 private:
-    //void createJsonStringCluster();
+    void onTreeChanged();
+    bool _traitRefreshPending = false;
     std::string extractFormatData(QString datasetValue);
     void traitDatasetModify();
     void initializeTraitDataset();
